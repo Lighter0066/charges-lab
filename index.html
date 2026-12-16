@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2D Electric Field Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <header class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <h1>Electric Field Lab</h1>
+        <p>2D electrostatics · live simulation</p>
+      </div>
+    </header>
+
+    <section class="block">
+      <h2>Place a charge</h2>
+      <div class="segmented" id="signPicker">
+        <button class="seg active positive" data-sign="1">+ Positive</button>
+        <button class="seg negative" data-sign="-1">− Negative</button>
+      </div>
+      <label class="field-label" for="magnitude">
+        Magnitude <span class="value" id="magnitudeValue">+2.0 nC</span>
+      </label>
+      <input type="range" id="magnitude" min="-1" max="1.5" step="0.05" value="0.3">
+      <p class="hint">Click the canvas to drop a charge. Drag to move it, right-click to remove it.</p>
+    </section>
+
+    <section class="block">
+      <h2>Presets</h2>
+      <div class="button-grid">
+        <button data-preset="dipole">Dipole</button>
+        <button data-preset="twoPlus">Two +</button>
+        <button data-preset="twoMinus">Two −</button>
+        <button data-preset="quad">Quadrupole</button>
+        <button data-preset="zDipole">z-dipole</button>
+      </div>
+      <button class="wide danger" id="clearButton">Clear all charges</button>
+    </section>
+
+    <section class="block">
+      <h2>Visualization</h2>
+      <div class="segmented" id="modePicker">
+        <button class="seg active" data-mode="arrows">Arrows</button>
+        <button class="seg" data-mode="lines">Field lines</button>
+        <button class="seg" data-mode="heatmap">Heatmap</button>
+        <button class="seg" data-mode="threeD" title="3D surface view">3D</button>
+      </div>
+      <div id="threeDControls" class="sub-controls hidden">
+        <label class="field-label">Surface height <span class="value" id="surfaceValue">Potential V</span></label>
+        <div class="segmented" id="surfacePicker">
+          <button class="seg active" data-surface="potential">Potential</button>
+          <button class="seg" data-surface="field">|E|</button>
+          <button class="seg" data-surface="vectors">E vectors</button>
+          <button class="seg" data-surface="lines">Field lines</button>
+          <button class="seg" data-surface="heatmap">Heatmap</button>
+        </div>
+        <label class="field-label">Left drag <span class="value">camera control</span></label>
+        <div class="segmented" id="dragPicker">
+          <button class="seg active" data-drag="rotate">Rotate</button>
+          <button class="seg" data-drag="pan">Pan / roam</button>
+        </div>
+        <label class="field-label" for="roll">Roll <span class="value" id="rollValue">0°</span></label>
+        <input type="range" id="roll" min="-180" max="180" step="1" value="0">
+        <p class="hint">Left-drag orbits freely (yaw + full vertical tilt) · <b>Alt+drag rolls</b> the camera · Shift/middle/right-drag pans · scroll to zoom · click empty space to add a charge · right-click a charge deletes it.</p>
+      </div>
+      <label class="field-label" for="sliceZ">
+        z plane <span class="value" id="sliceZValue">0.00 m</span>
+      </label>
+      <input type="range" id="sliceZ" min="-3" max="3" step="0.05" value="0">
+      <p class="hint">2D views sample this z slice; new charges are placed at this height.</p>
+      <label class="field-label" for="density">
+        Arrow density <span class="value" id="densityValue">medium</span>
+      </label>
+      <input type="range" id="density" min="12" max="44" step="4" value="22">
+      <label class="check"><input type="checkbox" id="animate" checked> Animate field flow</label>
+      <label class="check"><input type="checkbox" id="showGrid" checked> Show 1 m grid</label>
+    </section>
+
+    <section class="block">
+      <h2>Selected charge</h2>
+      <div id="selectionEmpty" class="empty">No charge selected.</div>
+      <div id="selectionEditor" class="hidden">
+        <div class="input-row">
+          <label>q (nC)<input type="number" id="qInput" step="0.1"></label>
+          <label>x (m)<input type="number" id="xInput" step="0.1"></label>
+          <label>y (m)<input type="number" id="yInput" step="0.1"></label>
+          <label>z (m)<input type="number" id="zInput" step="0.1"></label>
+        </div>
+        <button class="wide danger" id="deleteButton">Delete selected charge</button>
+      </div>
+    </section>
+
+    <section class="block legend">
+      <h2>Field strength |E|</h2>
+      <div class="colorbar"></div>
+      <div class="colorbar-labels"><span>weak</span><span>strong</span></div>
+      <p class="hint">Color shows log₁₀|E|. Arrows (or flowing dots in Field lines mode) show direction: away from +, toward −. In 3D, choose E vectors, Field lines or Heatmap for different rotatable views.</p>
+    </section>
+
+    <footer class="formula">
+      E(r) = k · Σ qᵢ (r − rᵢ) / |r − rᵢ|³<br>
+      <span>k = 8.99×10⁹ N·m²/C² · q in nC · coordinates in meters</span>
+    </footer>
+  </aside>
+
+  <main class="stage">
+    <div class="stage-top">
+      <div>
+        <h2>Field view <span id="modeBadge">ARROWS</span></h2>
+        <p>Move the cursor over the canvas to probe the field at that point.</p>
+        <p class="status" id="status">Click the canvas to place a charge.</p>
+      </div>
+      <div class="stage-actions">
+        <button id="zoomIn">+</button>
+        <button id="zoomOut">−</button>
+        <button id="resetView">Reset view</button>
+        <button id="fullscreenBtn" title="Toggle fullscreen (Shift+F)">Fullscreen</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="field"></canvas>
+      <div class="canvas-hint" id="canvasHint">Click anywhere to place your first charge</div>
+      <button id="exitFullscreen" class="fs-exit">Exit fullscreen ✕</button>
+    </div>
+
+    <div class="readout" id="readout">
+      <div class="readout-item"><span>position</span><strong id="roPos">—</strong></div>
+      <div class="readout-item"><span>Ex</span><strong id="roEx">—</strong></div>
+      <div class="readout-item"><span>Ey</span><strong id="roEy">—</strong></div>
+      <div class="readout-item"><span>Ez</span><strong id="roEz">—</strong></div>
+      <div class="readout-item"><span>|E|</span><strong id="roMag">—</strong></div>
+      <div class="readout-item"><span>direction</span><strong id="roDir">—</strong></div>
+    </div>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
